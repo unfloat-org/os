@@ -191,7 +191,7 @@ Written by `uo setup`; not part of any repository, do not edit.
 
 This folder holds the unfloat repositories and the data folder; it is not a repository itself.
 Read `ops/AGENTS.md` now and follow it: it is the session routine and the map of the workspace.
-Make every change inside one repository (`ops/`, `research/`, `vitreometry/`, `os/`, `site/`)
+Make every change inside one repository ({repos})
 and commit there. Never create files at this level, and never write into `data/` except through
 the project's tools.
 """
@@ -199,7 +199,8 @@ the project's tools.
 
 def write_router(ws: Workspace) -> None:
     """The workspace folder routes agents launched there to the records repository."""
-    (ws.root / "AGENTS.md").write_text(ROUTER, encoding="utf-8")
+    repos = ", ".join(f"`{name}/`" for name in ws.members)
+    (ws.root / "AGENTS.md").write_text(ROUTER.format(repos=repos), encoding="utf-8")
     (ws.root / "CLAUDE.md").write_text("Instructions for agents are in AGENTS.md.\n\n@AGENTS.md\n", encoding="utf-8")
 
 
