@@ -12,7 +12,6 @@
   uo paths                            the workspace, its repositories and data folders
   uo setup                            clone missing repositories, enable hooks, sync environments
   uo discord ...                      Discord server setup and reading (uo discord -h)
-  uo video ...                        narrated update videos from storyboard drafts (uo video -h)
 
 Run inside the workspace, or set UNFLOAT_WORKSPACE.
 """
@@ -224,7 +223,7 @@ def cmd_setup(args, ws: Workspace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     from unfloat_os import ids, migrate, status
-    from unfloat_os.channels import discord, video
+    from unfloat_os.channels import discord
 
     parser = argparse.ArgumentParser(
         prog="uo", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -276,7 +275,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(handler=cmd_setup)
 
     discord.register(sub)
-    video.register(sub)
     migrate.register(sub)
     status.register(sub)
     ids.register(sub)

@@ -70,9 +70,7 @@ def test_workspace_is_found_from_any_folder_inside_it(ws, monkeypatch):
     found = Workspace.find(deep)
     assert found.root == ws.root
     assert [r.name for r in found.repos()] == ["ops", "research"]
-    assert found.data_dir("private") == ws.root / "data" / "private"
-    with pytest.raises(WorkspaceError, match="no data folder 'restricted'"):
-        found.data_dir("restricted")
+    assert found.data["private"] == ws.root / "data" / "private"
 
 
 def test_workspace_errors_name_the_problem(tmp_path, monkeypatch):

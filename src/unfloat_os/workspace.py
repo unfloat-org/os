@@ -88,11 +88,6 @@ class Workspace:
     def repos(self) -> list[RepoConfig]:
         return [self.repo(name) for name in self.members if self.members[name].path.is_dir()]
 
-    def data_dir(self, access: str) -> Path:
-        if access not in self.data:
-            raise WorkspaceError(f"no data folder '{access}' in {self.root / MANIFEST}")
-        return self.data[access]
-
     @classmethod
     def load(cls, root: Path) -> Workspace:
         manifest = root / MANIFEST
