@@ -93,13 +93,6 @@ class Workspace:
             raise WorkspaceError(f"no data folder '{access}' in {self.root / MANIFEST}")
         return self.data[access]
 
-    def member_of(self, path: Path) -> Member | None:
-        resolved = path.resolve()
-        for member in self.members.values():
-            if resolved.is_relative_to(member.path.resolve()):
-                return member
-        return None
-
     @classmethod
     def load(cls, root: Path) -> Workspace:
         manifest = root / MANIFEST

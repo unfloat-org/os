@@ -88,18 +88,6 @@ def show(repo: Path, ref: str, path: Path) -> str | None:
     return result.stdout if result.returncode == 0 else None
 
 
-def commits_touching(repo: Path, path: Path) -> list[str]:
-    """Commits that changed `path` (a file or folder), oldest first."""
-    result = _git(repo, "log", "--reverse", "--format=%H", "--", path.as_posix())
-    return result.stdout.split()
-
-
-def files_in_commit(repo: Path, commit: str) -> list[Path]:
-    """Paths a commit added, changed or deleted, relative to the repository root."""
-    result = _git(repo, "show", "--name-only", "--format=", "--no-renames", commit)
-    return [Path(name) for name in result.stdout.splitlines() if name]
-
-
 def changed_since_head(repo: Path, path: Path) -> bool:
     """Whether the working tree or index differs from HEAD at `path` (untracked files count)."""
     if _git(repo, "diff", "HEAD", "--quiet", "--", path.as_posix()).returncode:
