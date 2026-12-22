@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import urllib.error
-import urllib.parse
 import urllib.request
 from collections.abc import Iterable, Mapping
 
@@ -28,7 +27,6 @@ def send(
     url: str,
     *,
     data: Mapping | list | None = None,
-    form: bool = False,
     headers: Mapping[str, str] | None = None,
     bearer: str | None = None,
     redact: Iterable[str] = (),
@@ -39,12 +37,8 @@ def send(
     all_headers = dict(headers or {})
     body = None
     if data is not None:
-        if form:
-            body = urllib.parse.urlencode(data).encode()
-            all_headers.setdefault("Content-Type", "application/x-www-form-urlencoded")
-        else:
-            body = json.dumps(data).encode("utf-8")
-            all_headers.setdefault("Content-Type", "application/json")
+        body = json.dumps(data).encode("utf-8")
+        all_headers.setdefault("Content-Type", "application/json")
     if bearer:
         all_headers["Authorization"] = f"Bearer {bearer}"
     request = urllib.request.Request(url, data=body, method=method, headers=all_headers)

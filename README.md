@@ -15,7 +15,7 @@ Standard library only; Python 3.12 or newer.
 | Schema changes | `uo migrate` | Renaming or adding a field, or renaming a vocabulary value, is applied to every record at once (dry run first). |
 | Several machines | `uo push-check` (pre-push), `uo renumber` | A new ID that another clone already pushed is caught before push and renumbered with every reference. |
 | Data guard | `uo guard` (pre-commit) | Data, images, files over 2 MB and device file names stay out of git. |
-| Channels | `uo gmail`, `uo discord`, `uo video` | Drafts go into Gmail for a person to send; the Discord server is configured from a spec; update videos are built from storyboard drafts. Outbound text passes one policy check. |
+| Channels | `uo discord`, `uo video` | The Discord server is configured from a spec; update videos are built from storyboard drafts. Outbound text passes one policy check. |
 | Provenance | `unfloat_os.provenance` (library) | Every analysis run writes `run_meta.json` with the commit, uncommitted changes, Python and package versions and input hashes. |
 
 ## Update videos

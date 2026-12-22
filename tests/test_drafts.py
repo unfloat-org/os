@@ -105,7 +105,7 @@ def test_a_new_email_with_the_subject_of_an_earlier_one_is_an_error(tmp_path: Pa
     assert message.startswith(
         f"error: records/drafts/{draft_id(2)}-test.md: subject 'A question' is already used by {draft_id(1)};"
     )
-    assert "`uo gmail replies` matches threads by subject" in message
+    assert "a sent email is found in Gmail by its subject" in message
 
 
 def test_a_dropped_draft_does_not_reserve_its_subject(tmp_path: Path):

@@ -192,7 +192,7 @@ def _person(milestones: tuple[str, ...]) -> Kind:
             Field("org", "Free text"),
             Field("role", "Free text"),
             Field("location", "Free text"),
-            Field("email", "Their addresses (list); `uo gmail` reads threads with them", "list"),
+            Field("email", "Their addresses (list); mail with them may be read", "list"),
             Field("via", "", "ref-or-text", refs=("P",)),
             Field("milestones", "", "vocab-list", required=True, vocab=milestones),
             Field("tags", "Free list", "list"),
@@ -265,7 +265,7 @@ def _series_name(meta: Meta, _: Index) -> str | None:
     return None
 
 
-# Nothing in a draft comes from the config, so the kind is a constant (the Gmail adapter needs it without one).
+# Nothing in a draft comes from the config, so the kind is a constant (it can be used without one).
 DRAFT = Kind(
     name="draft",
     prefix="DR",
@@ -281,8 +281,8 @@ DRAFT = Kind(
         Field("created", "", "date", required=True),
         Field("reply_to", "Sent email draft this one answers (optional)", "ref", refs=("DR",)),
         Field("reply_thread", "Gmail thread ID of a thread someone else started (optional; instead of `reply_to`)"),
-        Field("attachments", "Files `uo gmail push` attaches, relative to the private data folder (optional)", "list"),
-        Field("gmail_id", "Gmail ID of the message that went out; `uo gmail sync` writes it (email drafts only)"),
+        Field("attachments", "Files to attach, relative to the private data folder (optional)", "list"),
+        Field("gmail_id", "Gmail ID of the message that went out (email drafts only)"),
         Field("series", "Video series: a profile `config/video/<series>.toml` (video drafts only)"),
         Field("number", "Number of the update in its series, unique among drafts not dropped (video drafts only)"),
     ),
@@ -294,8 +294,8 @@ DRAFT = Kind(
         Rule("`series` is a name: lowercase letters, digits and `-`", "error", _series_name),
     ),
     body=(
-        "The text, ready to copy. Only Daniil sets `approved`; `sent` is set by Daniil, or by `uo gmail sync` "
-        "when his sent mail holds the draft."
+        "The text, ready to copy. Only Daniil sets `approved`; `sent` is set by Daniil, or by an agent "
+        "that found the message in his sent mail."
     ),
 )
 

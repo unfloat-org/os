@@ -11,7 +11,6 @@
   uo migrate rename-field|add-field|drop-field|rename-value ... [--apply]   change a field or value in every record
   uo paths                            the workspace, its repositories and data folders
   uo setup                            clone missing repositories, enable hooks, sync environments
-  uo gmail ...                        Gmail drafts and replies (uo gmail -h)
   uo discord ...                      Discord server setup and reading (uo discord -h)
   uo video ...                        narrated update videos from storyboard drafts (uo video -h)
 
@@ -225,7 +224,7 @@ def cmd_setup(args, ws: Workspace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     from unfloat_os import ids, migrate, status
-    from unfloat_os.channels import discord, gmail, video
+    from unfloat_os.channels import discord, video
 
     parser = argparse.ArgumentParser(
         prog="uo", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -276,7 +275,6 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("setup", help="clone missing repositories, enable hooks, sync environments")
     p.set_defaults(handler=cmd_setup)
 
-    gmail.register(sub)
     discord.register(sub)
     video.register(sub)
     migrate.register(sub)

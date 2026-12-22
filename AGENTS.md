@@ -21,10 +21,9 @@ Read `../ops/AGENTS.md` first when it exists: the project's records, policy and 
 | `schema.py`, `frontmatter.py`, `records.py` | The record model, its file format and the store (create, update, decisions, log) |
 | `check.py`, `links.py`, `studies.py`, `guard.py`, `gitfiles.py` | The checks behind `uo check` and `uo guard` |
 | `render.py` | `TRACKER.md` |
-| `policy.py`, `http.py`, `credentials.py`, `channels/` | Outbound policy and the Gmail and Discord adapters |
+| `policy.py`, `http.py`, `credentials.py`, `channels/` | Outbound policy and the Discord adapter |
 | `provenance.py` | `run_meta.json` for analysis runs: commit, uncommitted changes, Python, package versions, input hashes |
-| `drafts.py` | The email draft file format, shared by `uo check` and `uo gmail` |
-| `channels/mailbox.py` | The Gmail cache (only changed threads are downloaded again), the address book from people's `email` field and drafts, and which messages the records already hold |
+| `drafts.py` | The email draft file format, checked by `uo check`. Gmail itself is reached through the agent's own connector, not `uo` |
 | `channels/video/` | Update videos (`docs/video.md`): storyboard, series profiles, references and data classes, checks, whether text fits (asked of the renderer), timing, build folder and renderer call, `uo video`; `voice/` is the narration |
 | `renderer/` | The video renderer (Node, Remotion; its own `README.md`): reads a build folder's `manifest.json`, audio and media and draws the video, stills and poster. Knows nothing about records, series or data classes; run by `build.py` as a subprocess |
 | `integrity.py`, `ids.py` | Append-only log and decisions; ID collisions across machines, `uo push-check`, `uo renumber` |

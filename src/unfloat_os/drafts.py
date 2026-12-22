@@ -3,12 +3,12 @@
 A draft with `channel: email` is a record whose body is: a first line `Subject: ...`, the message, one
 `To:` line with the addresses, optionally a `Cc:` line right after it; notes may follow. Frontmatter
 `attachments: [path, ...]` names files in the private data folder to attach. That is the
-only format the Gmail adapter can push, so it is read here, once, and checked here for every draft
-that can still be sent (status `draft` or `approved`): the shape, and the channel's forbidden marks
-(`policy`). A broken draft is found by `uo check`, not when someone tries to push it.
+one format an email can be copied from without guessing, so it is checked here for every draft that
+can still be sent (status `draft` or `approved`): the shape, and the channel's forbidden marks
+(`policy`). A broken draft is found by `uo check`, not when someone puts it into Gmail.
 
-Subjects must be unique among email drafts that are not `dropped`: `uo gmail replies` finds the
-thread of a sent email by its subject, so two emails with one subject would be mixed up. Real drafts
+Subjects must be unique among email drafts that are not `dropped`: a sent email and its
+thread are found in Gmail by subject, so two emails with one subject would be mixed up. Real drafts
 share a subject on purpose in exactly one situation: several messages in one conversation. The
 exception, derived from the records themselves (drafts with `reply_to`, and drafts with
 `reply_thread`, all sent inside an existing thread), is:
@@ -88,7 +88,7 @@ def attachment_problems(draft: dict) -> list[str]:
     """Attachment paths that are not plain relative paths inside the private data folder.
 
     Only `../data/private/` can be attached: patient data (`restricted/`) never leaves by email, and a path
-    must not climb out of the folder. Whether the files exist is checked when the draft is pushed.
+    must not climb out of the folder. Whether the files exist is not checked.
     """
     bad = []
     for name in draft["attachments"]:
@@ -158,7 +158,7 @@ def check_email_drafts(records: Records) -> Report:
             if _conversation(draft_id, parsed) != home:
                 report.error(
                     parsed[draft_id]["where"],
-                    f"subject {subject!r} is already used by {first}; `uo gmail replies` matches threads by subject "
+                    f"subject {subject!r} is already used by {first}; a sent email is found in Gmail by its subject "
                     "(a reply shares its parent's subject only through reply_to or reply_thread)",
                 )
     return report

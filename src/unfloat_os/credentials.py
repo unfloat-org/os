@@ -9,20 +9,8 @@ from pathlib import Path
 BASE = Path.home() / ".config" / "unfloat"
 
 
-def channel_dir(channel: str, create: bool = False) -> Path:
-    path = BASE / channel
-    if create:
-        path.mkdir(parents=True, exist_ok=True, mode=0o700)
-        os.chmod(path, 0o700)
-    return path
-
-
-def write_private(path: Path, text: str) -> None:
-    """Write a file only the user can read (mode 600), replacing any previous content."""
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        handle.write(text)
-    os.chmod(path, 0o600)
+def channel_dir(channel: str) -> Path:
+    return BASE / channel
 
 
 def read_secret(path: Path, env: str | None = None) -> str:
