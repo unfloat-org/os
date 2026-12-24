@@ -1,4 +1,7 @@
-<img src="brand/icon-512.png" width="96" alt="os logo">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/header-dark.png">
+  <img src="brand/header.png" width="224" alt="unfloat">
+</picture>
 
 # unfloat os
 
