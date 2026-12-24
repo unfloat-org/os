@@ -2,6 +2,7 @@
 
   uo discord plan [--draft FILE] [--spec FILE]  # offline
   uo discord check [--guild ID]                # read only
+  uo discord brand [--guild ID] [--apply]      # preview or update just the server artwork
   uo discord apply [--guild ID] [--draft FILE]
   uo discord verify [--guild ID] [--draft FILE] # read only
   uo discord invite [--guild ID]
@@ -503,6 +504,53 @@ class Client:
             raise
 
 
+def guild_image(root, relative, field, *, optional=False):
+    root = root.resolve()
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root):
+        raise ChannelError(f"guild {field} must be inside the workspace")
+    if optional and not path.exists():
+        warn(f"{field} missing: {path}; skipping {field}")
+        return None
+    raw = path.read_bytes()
+    size = {"icon": (1024, 1024), "banner": (1920, 1080)}[field]
+    if (
+        len(raw) < 24
+        or raw[:8] != b"\x89PNG\r\n\x1a\n"
+        or raw[12:16] != b"IHDR"
+        or struct.unpack(">II", raw[16:24]) != size
+    ):
+        raise ChannelError(f"{path}: expected a {size[0]} by {size[1]} PNG")
+    return "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+
+
+def brand_guild(client, guild, root, settings, *, apply):
+    """Update configured artwork without reconciling channels, messages or roles."""
+    if guild["name"] != settings["name"]:
+        raise ChannelError("guild name does not match the configured server")
+    payload = {}
+    for field in ("icon", "banner"):
+        if not settings.get(field):
+            continue
+        if field == "banner" and "BANNER" not in guild.get("features", []):
+            warn("server does not have the BANNER feature; skipping banner")
+            continue
+        payload[field] = guild_image(root, settings[field], field)
+        print(f"{field}: {settings[field]} (current: {guild.get(field) or 'none'})")
+    if not payload:
+        raise ChannelError("no supported artwork configured")
+    if not apply:
+        print("Preview only. Use --apply to update the listed artwork.")
+        return
+    path = f"/guilds/{guild['id']}"
+    updated = client.request("PATCH", path, payload)
+    live = client.get(path)
+    for field in payload:
+        if not updated.get(field) or updated[field] != live.get(field):
+            raise ChannelError(f"could not verify server {field} after update")
+        print(f"Verified {field}: {live[field]}")
+
+
 def unique(items, description):
     if len(items) > 1:
         raise ChannelError(f"ambiguous {description}: found {len(items)} matches; resolve duplicates in Discord first")
@@ -550,7 +598,7 @@ def state_lock(conf):
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise ChannelError("another Discord apply/invite command is running") from exc
+            raise ChannelError("another Discord write command is running") from exc
         yield
     finally:
         os.close(fd)
@@ -761,22 +809,9 @@ class Server:
         current = self.client.get(self.base + "?with_counts=true")
         payload["features"] = sorted(set(current.get("features", [])) | {"COMMUNITY"})
         if initial and settings.get("icon"):
-            root = self.root.resolve()
-            path = (root / settings["icon"]).resolve()
-            if not path.is_relative_to(root):
-                raise ChannelError("guild icon must be inside the workspace")
-            if not path.exists():
-                warn(f"icon missing: {path}; skipping icon")
-            else:
-                raw = path.read_bytes()
-                if (
-                    len(raw) < 24
-                    or raw[:8] != b"\x89PNG\r\n\x1a\n"
-                    or raw[12:16] != b"IHDR"
-                    or struct.unpack(">II", raw[16:24]) != (1024, 1024)
-                ):
-                    raise ChannelError(f"{path}: expected a 1024 by 1024 PNG")
-                payload["icon"] = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+            icon = guild_image(self.root, settings["icon"], "icon", optional=True)
+            if icon:
+                payload["icon"] = icon
         self.guild = self.client.request("PATCH", self.base, payload)
 
     def prune_defaults(self):
@@ -1459,13 +1494,19 @@ def run(args, ws):
         names = {channel["name"] for category in spec["categories"] for channel in category["channels"]}
         if spec["invite"]["channel"] not in names:
             raise ChannelError("invite: channel is not in the spec")
-    elif command not in ("check", "members", "read"):
+    elif command not in ("check", "members", "read", "brand"):
         data = load_inputs(cfg, spec_path, args.draft)
     if command == "plan":
         plan(data)
         return 0
-    client = Client(token(cfg.conf_dir), readonly=command in ("check", "verify", "members", "read"))
+    readonly = command in ("check", "verify", "members", "read") or (command == "brand" and not args.apply)
+    client = Client(token(cfg.conf_dir), readonly=readonly)
     identity = connect(client, args.guild)
+    if command == "brand":
+        settings = json.loads(cfg.spec.read_text(encoding="utf-8"))["guild"]
+        with state_lock(cfg.conf_dir) if args.apply else contextlib.nullcontext():
+            brand_guild(client, identity[1], cfg.root, settings, apply=args.apply)
+        return 0
     if command == "check":
         if not identity[4]:
             raise ChannelError("bot needs Administrator before apply; grant it in Server Settings > Roles")
@@ -1495,9 +1536,11 @@ def register(sub: argparse._SubParsersAction) -> None:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     commands = discord.add_subparsers(dest="discord_command", required=True)
-    for name in ("plan", "check", "apply", "verify", "invite", "members", "read"):
+    for name in ("plan", "check", "brand", "apply", "verify", "invite", "members", "read"):
         command = commands.add_parser(name)
-        if name not in ("check", "members", "read"):
+        if name == "brand":
+            command.add_argument("--apply", action="store_true", help="upload the configured guild images")
+        elif name not in ("check", "members", "read"):
             command.add_argument("--spec", type=Path)
         if name in ("plan", "apply", "verify"):
             command.add_argument("--draft", type=Path)

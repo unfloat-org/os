@@ -179,3 +179,44 @@ def test_validate_reports_every_problem_in_one_pass():
     message = str(error.value)
     assert "everyone_permissions: unknown permissions: TELEPORT" in message
     assert "server description: forbidden text '\u2014'" in message
+
+
+def test_brand_updates_only_available_artwork(tmp_path, capsys):
+    import struct
+
+    from unfloat_os.channels.discord import brand_guild
+
+    class GuildClient:
+        def __init__(self):
+            self.writes = []
+
+        def request(self, method, path, payload):
+            assert (method, path) == ("PATCH", "/guilds/100")
+            self.writes.append(set(payload))
+            return self.get(path)
+
+        def get(self, path):
+            assert path == "/guilds/100"
+            return {"icon": "new", "banner": "background"}
+
+    for field, size in (("icon", (1024, 1024)), ("banner", (1920, 1080))):
+        (tmp_path / field).write_bytes(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">II", *size))
+    settings = {"name": "example", "icon": "icon", "banner": "banner", "description": "stay untouched"}
+    guild = {"name": "example", "id": GUILD, "icon": "old"}
+    client = GuildClient()
+    brand_guild(client, guild, tmp_path, settings, apply=False)
+    assert not client.writes
+    brand_guild(client, guild, tmp_path, settings, apply=True)
+    assert client.writes == [{"icon"}]
+    assert "skipping banner" in capsys.readouterr().err
+    guild["features"] = ["BANNER"]
+    brand_guild(client, guild, tmp_path, settings, apply=True)
+    assert client.writes[-1] == {"icon", "banner"}
+
+    with pytest.raises(ChannelError, match="name does not match"):
+        brand_guild(client, guild, tmp_path, dict(settings, name="other"), apply=True)
+    with pytest.raises(ChannelError, match="inside the workspace"):
+        brand_guild(client, guild, tmp_path, dict(settings, icon="../outside"), apply=True)
+    with pytest.raises(ChannelError, match="1920 by 1080"):
+        brand_guild(client, guild, tmp_path, dict(settings, banner="icon"), apply=True)
+    assert len(client.writes) == 2
